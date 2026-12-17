@@ -1,0 +1,1977 @@
+<!DOCTYPE html>
+<html lang="ko" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>오늘의 핵심 브리핑 — 매일 자동 업데이트 (모던 미니멀)</title>
+
+  <!-- Inter & Noto Sans KR 웹폰트 로드 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tailwind 커스텀 설정 (시스템/수동 다크 모드 및 폰트) -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"Noto Sans KR"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            ink: {
+              950: '#090c11',
+              900: '#10151e',
+              800: '#19212f',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- 초기 렌더링 전 다크/라이트 테마 적용 (화면 깜빡임 방지) -->
+  <script>
+    (function () {
+      try {
+        const saved = localStorage.getItem('daily_briefing_theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (saved === 'dark' || (!saved && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      } catch (err) {
+        // 스토리지 접근 불가 환경에서는 시스템 기본값 유지
+      }
+    })();
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-ink-950 dark:text-slate-100 font-sans antialiased overflow-x-hidden transition-colors duration-200 selection:bg-slate-900 selection:text-white dark:selection:bg-slate-100 dark:selection:text-slate-900">
+
+  <!-- 상단 고정 내비게이션 & 스크롤 진행률 바 -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-ink-950/85 backdrop-blur-md print:static print:bg-white print:border-slate-300">
+    <!-- 스크롤 진행 막대 -->
+    <div class="h-0.5 w-full bg-transparent print:hidden" aria-hidden="true">
+      <div id="readingProgress" class="h-full w-0 bg-slate-900 dark:bg-slate-100 transition-[width] duration-75"></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <!-- 브랜드 영역 -->
+      <a href="#top" class="flex items-center gap-2.5 shrink-0 group focus:outline-none">
+        <span class="w-8 h-8 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 flex items-center justify-center shadow-sm transition-transform group-hover:scale-105">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
+            <path d="M18 14h-8" />
+            <path d="M15 18h-5" />
+            <path d="M10 6h8v4h-8V6Z" />
+          </svg>
+        </span>
+        <div class="flex flex-col leading-tight">
+          <span class="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white">오늘의 핵심 브리핑</span>
+          <span id="headerDateBadge" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">로딩 중...</span>
+        </div>
+      </a>
+
+      <!-- 데스크톱 섹션 내비게이션 -->
+      <nav aria-label="섹션 바로가기" class="hidden lg:flex items-center gap-1 print:hidden">
+        <a href="#politics" class="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors">정치 15</a>
+        <a href="#categories" class="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors">분야별 30</a>
+        <a href="#sources" class="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors">검증 출처</a>
+      </nav>
+
+      <!-- 우측 액션 버튼 그룹 -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 print:hidden">
+        <!-- 실시간 업데이트 버튼 -->
+        <button
+          type="button"
+          id="refreshLiveBtn"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-sm"
+          title="Google 실시간 검색으로 오늘의 최신 브리핑 즉시 업데이트"
+        >
+          <svg id="refreshIcon" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+            <path d="M21 3v5h-5" />
+          </svg>
+          <span id="refreshBtnText" class="hidden sm:inline">실시간 업데이트</span>
+        </button>
+
+        <!-- 마크다운 복사 -->
+        <button
+          type="button"
+          id="copyMarkdownBtn"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shadow-sm"
+          title="전체 브리핑 마크다운 복사"
+          aria-label="마크다운 복사"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+          </svg>
+          <span class="hidden md:inline">MD 복사</span>
+        </button>
+
+        <!-- 자동 업데이트 설정 / 아카이브 모달 열기 -->
+        <button
+          type="button"
+          id="openSettingsBtn"
+          class="inline-flex items-center justify-center p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shadow-sm"
+          title="자동 업데이트 설정 및 날짜별 아카이브"
+          aria-label="자동 업데이트 설정 열기"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+
+        <!-- 인쇄 버튼 -->
+        <button
+          type="button"
+          id="printBtn"
+          class="hidden sm:inline-flex items-center justify-center p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shadow-sm"
+          title="인쇄 / PDF 저장"
+          aria-label="인쇄 또는 PDF 저장"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 6 2 18 2 18 9" />
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+            <rect width="12" height="8" x="6" y="14" />
+          </svg>
+        </button>
+
+        <!-- 다크 / 라이트 모드 토글 -->
+        <button
+          type="button"
+          id="themeToggleBtn"
+          class="inline-flex items-center justify-center p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shadow-sm"
+          title="라이트/다크 모드 전환"
+          aria-label="테마 전환"
+        >
+          <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+          </svg>
+          <svg class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 실시간 업데이트 진행 상태 배너 (업데이트 중일 때만 표시) -->
+  <div id="liveProgressBanner" class="hidden border-b border-slate-200 dark:border-slate-800 bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 print:hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
+      <div class="flex items-center gap-2.5">
+        <svg class="w-4 h-4 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+          <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4Z"></path>
+        </svg>
+        <span id="liveProgressMessage" class="font-medium">Google 실시간 검색으로 오늘의 뉴스와 마감 지표를 수집하고 있습니다...</span>
+      </div>
+      <span id="liveProgressStep" class="text-[11px] opacity-80 tabular-nums shrink-0">준비 중</span>
+    </div>
+  </div>
+
+  <!-- 메인 콘텐츠 컨테이너 -->
+  <main id="top" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12 sm:space-y-16">
+
+    <!-- 1. 히어로 헤더 & 실시간 상태/지표 스트립 -->
+    <section class="space-y-6">
+      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 pb-6 border-b border-slate-200 dark:border-slate-800">
+        <div class="space-y-3 max-w-3xl">
+          <!-- 상단 메타 배지 -->
+          <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
+            <span id="liveStatusPill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+              <span id="liveStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 dark:bg-emerald-600 animate-pulse"></span>
+              <span id="liveStatusLabel">매일 자동 업데이트 활성</span>
+            </span>
+            <span class="px-2.5 py-1 rounded-full bg-slate-200/70 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              후보 1 · 모던 미니멀
+            </span>
+            <span id="heroDateChip" class="px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 tabular-nums">
+              2026년 12월 17일 (목요일) · 16:36 KST
+            </span>
+          </div>
+
+          <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-950 dark:text-white leading-tight">
+            오늘의 핵심 브리핑
+          </h1>
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
+            링크에 접속하면 오늘 날짜(KST)를 자동 확인해 <strong class="font-semibold text-slate-800 dark:text-slate-200">정치 15건(진보·중도·보수 각 5건)</strong>과
+            <strong class="font-semibold text-slate-800 dark:text-slate-200">6개 주요 분야 TOP 5</strong>를 실시간 Google 검색 기반으로 자동 갱신합니다.
+          </p>
+
+          <!-- 날짜별 아카이브 선택기 & 오류/안내 바 -->
+          <div class="flex flex-wrap items-center gap-2 pt-1 print:hidden">
+            <label for="archiveSelect" class="text-xs font-medium text-slate-500 dark:text-slate-400">저장된 날짜:</label>
+            <select
+              id="archiveSelect"
+              class="text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-slate-900/15 dark:focus:ring-slate-100/20"
+            >
+              <!-- JS로 렌더링 -->
+            </select>
+            <span id="autoModeSummary" class="text-xs text-slate-500 dark:text-slate-400"></span>
+          </div>
+        </div>
+
+        <!-- 읽음 진행률 카드 -->
+        <div class="shrink-0 w-full lg:w-64 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between text-xs font-semibold">
+            <span class="text-slate-500 dark:text-slate-400">브리핑 읽음 현황</span>
+            <span id="readProgressText" class="text-slate-900 dark:text-white tabular-nums">0 / 45건</span>
+          </div>
+          <div class="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div id="readProgressBar" class="h-full w-0 rounded-full bg-slate-900 dark:bg-slate-100 transition-all duration-300"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <span>체크박스 클릭 시 저장</span>
+            <button type="button" id="resetReadBtn" class="underline hover:text-slate-800 dark:hover:text-slate-200 transition-colors print:hidden">초기화</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 자동 업데이트 실패/안내 알림 배너 (기본 숨김) -->
+      <div id="updateNoticeBox" class="hidden p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm text-amber-900 dark:text-amber-200 print:hidden">
+        <div class="flex items-start gap-2.5">
+          <svg class="w-4 h-4 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" /><path d="M12 8v4" /><path d="M12 16h.01" />
+          </svg>
+          <p id="updateNoticeText" class="leading-relaxed"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="retryUpdateBtn" class="px-3 py-1.5 rounded-lg bg-amber-900 text-white dark:bg-amber-200 dark:text-amber-950 font-semibold text-xs hover:opacity-90 transition">다시 시도</button>
+          <button type="button" id="noticeSettingsBtn" class="px-3 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 font-medium text-xs hover:bg-amber-100 dark:hover:bg-amber-900/50 transition">설정 열기</button>
+        </div>
+      </div>
+
+      <!-- 핵심 시장/업데이트 지표 카드 (동적 렌더링) -->
+      <div id="marketMetricsGrid" class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4" aria-label="오늘의 핵심 시장 지표">
+        <!-- JS로 렌더링 -->
+      </div>
+
+      <!-- 통합 키워드 검색 바 -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3 print:hidden">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="헤드라인, 요약, 언론사 키워드 검색 (예: 코스피, 반도체, 연합뉴스)..."
+            class="w-full pl-10 pr-20 py-2.5 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 dark:focus:ring-slate-100/20 focus:border-slate-400 dark:focus:border-slate-600 transition"
+          />
+          <button
+            type="button"
+            id="clearSearchBtn"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            지우기
+          </button>
+        </div>
+        <div id="searchSummary" class="text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0 px-1 tabular-nums">
+          표시 중 45건 / 전체 45건
+        </div>
+      </div>
+
+      <!-- 모바일 전용 섹션 퀵 이동 -->
+      <nav aria-label="모바일 섹션 이동" class="flex lg:hidden flex-wrap gap-2 print:hidden">
+        <a href="#politics" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">정치 15</a>
+        <a href="#categories" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">분야별 TOP 5</a>
+        <a href="#sources" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">검증 출처</a>
+      </nav>
+    </section>
+
+    <!-- 2. 정치 브리핑 섹션 (총 15건: 진보·중도·보수 각 5건) -->
+    <section id="politics" class="scroll-mt-24 space-y-5">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div class="space-y-1">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Section 01 · Politics</div>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-950 dark:text-white">정치 브리핑 (총 15건)</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-400">
+            균형 잡힌 시각을 위해 진보(범여권·시민사회 포함), 중도(통신·균형 보도), 보수(야권·우파 매체 포함) 3가지 관점으로 각 5건씩 정리합니다.
+          </p>
+        </div>
+
+        <!-- 정치 시각 필터 탭 -->
+        <div id="politicsFilterBar" class="flex flex-wrap gap-1.5 print:hidden" role="tablist" aria-label="정치 시각 필터"></div>
+      </div>
+
+      <!-- 정치 3단 비교 그리드 -->
+      <div id="politicsGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- 3. 분야별 TOP 5 브리핑 섹션 (총 30건) -->
+    <section id="categories" class="scroll-mt-24 space-y-5">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div class="space-y-1">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Section 02 · Top 5 by Sector</div>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-950 dark:text-white">분야별 TOP 5 브리핑 (총 30건)</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-400">
+            사건/사고, 경제, 사회, 주식/증시, IT/과학, 국제/글로벌 6개 분야의 주요 이슈를 확인하고 기사 원문으로 바로 이동할 수 있습니다.
+          </p>
+        </div>
+      </div>
+
+      <!-- 분야 필터 탭 -->
+      <div id="categoryFilterBar" class="flex flex-wrap gap-1.5 print:hidden" role="tablist" aria-label="분야 필터"></div>
+
+      <!-- 분야별 2단 카드 그리드 -->
+      <div id="categoriesGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+    </section>
+
+    <!-- 4. 실시간 검증 출처 & 자동 업데이트 안내 -->
+    <section id="sources" class="scroll-mt-24 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div class="space-y-1">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Section 03 · Grounding & Auto-Sync</div>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-950 dark:text-white">실시간 검색 검증 출처 및 자동화 상태</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-400">
+            매일 접속 시 한국 표준시(KST) 날짜를 비교해 새로운 날이 되면 자동으로 Google 검색 기반 최신 뉴스를 수집하고 브라우저에 캐싱합니다.
+          </p>
+        </div>
+        <button
+          type="button"
+          id="openSettingsFromSectionBtn"
+          class="self-start sm:self-auto px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors print:hidden"
+        >
+          자동화 주기 · 외부 배포 설정
+        </button>
+      </div>
+
+      <!-- 검증 출처 링크 카드 -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white">Google Search 실시간 인용 출처</h3>
+          <span id="sourcesCountBadge" class="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">기본 스냅샷 모드</span>
+        </div>
+        <div id="groundingSourcesList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+          <!-- JS로 렌더링 -->
+        </div>
+      </div>
+
+      <!-- 자동 업데이트 작동 원리 요약 카드 -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+          <div class="text-xs font-bold text-slate-900 dark:text-white">01. 매일 KST 날짜 자동 감지</div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            링크에 접속할 때 현재 한국 날짜(YYYY-MM-DD)와 마지막 수집일을 비교해 날짜가 바뀌면 즉시 자동 업데이트를 실행합니다.
+          </p>
+        </div>
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+          <div class="text-xs font-bold text-slate-900 dark:text-white">02. 병렬 Google 검색 수집</div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            정치 15건·증시 지표와 6개 분야 30건을 2개의 병렬 Google 검색 호출로 수집해 빠르고 누락 없이 최신 기사를 정리합니다.
+          </p>
+        </div>
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+          <div class="text-xs font-bold text-slate-900 dark:text-white">03. 날짜별 아카이브 & 오프라인 캐시</div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            수집된 브리핑은 최근 14일치까지 브라우저에 자동 보관되어 재방문 시 즉시 열리며 지난 날짜 브리핑도 다시 볼 수 있습니다.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 검색 결과 없음 안내 -->
+    <div id="globalEmptyState" class="hidden py-16 text-center rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
+      <p class="text-base font-semibold text-slate-900 dark:text-white">일치하는 브리핑 기사가 없습니다.</p>
+      <p class="text-sm text-slate-500 dark:text-slate-400">검색어를 변경하거나 필터를 초기화해 보세요.</p>
+      <button type="button" id="resetAllFiltersBtn" class="mt-2 px-4 py-2 text-sm font-medium rounded-xl bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 hover:opacity-90 transition">
+        전체 필터 초기화
+      </button>
+    </div>
+
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="border-t border-slate-200/80 dark:border-slate-800/80 bg-white/60 dark:bg-ink-950/60 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+      <p class="leading-relaxed">
+        본 페이지는 <strong class="font-semibold text-slate-700 dark:text-slate-300">후보 1 (모던 미니멀)</strong> 레이아웃 기반의
+        <strong class="font-semibold text-slate-700 dark:text-slate-300">매일 자동 업데이트 데일리 브리핑</strong> 웹 앱입니다. (증시 표기: 상승 빨강 · 하락 파랑)
+      </p>
+      <div class="flex items-center gap-3 shrink-0 print:hidden">
+        <button type="button" id="scrollTopBtn" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium transition-colors">
+          맨 위로 ↑
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 자동 업데이트 설정 및 외부 배포 모달 -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm print:hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="settingsModalTitle" class="text-base font-bold text-slate-900 dark:text-white">자동 업데이트 및 외부 배포 설정</h3>
+        <button type="button" id="closeSettingsBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="닫기">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5 text-sm">
+        <!-- 자동 업데이트 주기 선택 -->
+        <div class="space-y-2">
+          <label for="autoUpdateModeSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">자동 업데이트 주기</label>
+          <select
+            id="autoUpdateModeSelect"
+            class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/15 dark:focus:ring-slate-100/20"
+          >
+            <option value="daily">매일 1회 자동 갱신 (오늘 날짜 첫 접속 시)</option>
+            <option value="interval">3시간마다 자동 갱신 (장중·속보 반영)</option>
+            <option value="always">접속할 때마다 매번 실시간 갱신</option>
+            <option value="manual">수동 업데이트만 사용</option>
+          </select>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            탭을 켜 둔 채 자정(00:00 KST)이 지나도 자동으로 새 날짜의 브리핑을 수집합니다.
+          </p>
+        </div>
+
+        <!-- 선택형 Gemini API Key (외부 단독 호스팅용) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="customApiKeyInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">외부 호스팅용 Gemini API 키 (선택)</label>
+            <span class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">현재 환경에서는 비워둬도 작동</span>
+          </div>
+          <input
+            type="password"
+            id="customApiKeyInput"
+            placeholder="비워두면 기본 런타임 키 사용 (GitHub Pages 등 단독 배포 시 입력)"
+            class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 dark:focus:ring-slate-100/20"
+          />
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            이 파일을 그대로 GitHub Pages·Netlify·Vercel 등에 올려 개인 링크로 사용하실 경우, 발급받은 Gemini API 키를 입력해 두면 매일 자동으로 최신 뉴스를 불러옵니다. 키는 현재 브라우저의 <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">localStorage</code>에만 저장됩니다.
+          </p>
+        </div>
+
+        <!-- 캐시 관리 -->
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            id="clearArchiveBtn"
+            class="px-3 py-2 text-xs font-medium rounded-xl border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+          >
+            저장된 아카이브 비우기
+          </button>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="cancelSettingsBtn"
+              class="px-4 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              취소
+            </button>
+            <button
+              type="button"
+              id="saveSettingsBtn"
+              class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 hover:opacity-90 transition"
+            >
+              저장 후 적용
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 커스텀 토스트 메시지 박스 (alert 미사용) -->
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 print:hidden">
+    <div class="px-4 py-3 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium shadow-lg flex items-center gap-2.5 max-w-sm">
+      <svg class="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+      <span id="toastMessage">완료되었습니다.</span>
+    </div>
+  </div>
+
+  <!-- 메인 애플리케이션 스크립트 -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. 상수 및 스타일 메타데이터 정의
+      // ============================================================
+      const STORAGE_KEYS = {
+        ARCHIVE: 'daily_briefing_archive_v2',
+        READ_PREFIX: 'daily_briefing_read_',
+        SETTINGS: 'daily_briefing_settings_v2',
+        THEME: 'daily_briefing_theme',
+      };
+
+      const GEMINI_MODEL = 'gemini-3-flash-preview';
+      const MAX_ARCHIVE_DAYS = 14;
+      const INTERVAL_MS = 3 * 60 * 60 * 1000; // 3시간 주기
+
+      // 정치 성향별 메타 설정
+      const POLITICS_META = [
+        {
+          id: 'progressive',
+          label: '진보 / 극좌 시각',
+          shortLabel: '진보 · 극좌',
+          dotClass: 'bg-rose-500',
+          badgeClass: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border-rose-200/70 dark:border-rose-900/60',
+        },
+        {
+          id: 'moderate',
+          label: '중도 / 균형 시각',
+          shortLabel: '중도 · 균형',
+          dotClass: 'bg-sky-500',
+          badgeClass: 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border-sky-200/70 dark:border-sky-900/60',
+        },
+        {
+          id: 'conservative',
+          label: '보수 / 극우 시각',
+          shortLabel: '보수 · 극우',
+          dotClass: 'bg-amber-500',
+          badgeClass: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200/70 dark:border-amber-900/60',
+        },
+      ];
+
+      // 6개 분야별 아이콘 및 강조색 메타 설정
+      const CATEGORY_META = [
+        {
+          id: 'incident',
+          label: '사건/사고',
+          icon: '<path d="M12 9v4"/><path d="M10.363 3.591 2.257 17.125a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636-2.87L13.637 3.59a1.914 1.914 0 0 0-3.274 0Z"/><path d="M12 17h.01"/>',
+          accentClass: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50',
+        },
+        {
+          id: 'economy',
+          label: '경제',
+          icon: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
+          accentClass: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50',
+        },
+        {
+          id: 'society',
+          label: '사회',
+          icon: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+          accentClass: 'text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800',
+        },
+        {
+          id: 'stock',
+          label: '주식/증시',
+          icon: '<path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+          accentClass: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50',
+        },
+        {
+          id: 'it',
+          label: 'IT/과학',
+          icon: '<rect width="14" height="14" x="5" y="5" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v3"/><path d="M15 19v3"/><path d="M2 15h3"/><path d="M2 9h3"/><path d="M19 15h3"/><path d="M19 9h3"/><path d="M9 2v3"/><path d="M9 19v3"/>',
+          accentClass: 'text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-950/50',
+        },
+        {
+          id: 'global',
+          label: '국제/글로벌',
+          icon: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+          accentClass: 'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/50',
+        },
+      ];
+
+      // ============================================================
+      // 2. 초기 내장 스냅샷 (2026-12-17 16:36 KST 실제 검증본)
+      //    최초 로드 시 즉각적인 화면 표시 및 오프라인 폴백 역할
+      // ============================================================
+      const INITIAL_SNAPSHOT = {
+        isoDate: '2026-12-17',
+        displayDate: '2026년 12월 17일 (목요일)',
+        updatedTime: '16:36 KST',
+        fetchedAtMs: new Date('2026-12-17T16:36:00+09:00').getTime(),
+        origin: 'verified-snapshot',
+        markets: {
+          kospi: { label: '코스피', value: '5,153.66', change: '+2.26%', detail: '+113.97p · 5,100선 회복', trend: 'up' },
+          kosdaq: { label: '코스닥', value: '743.46', change: '+1.49%', detail: '동반 상승 마감', trend: 'up' },
+          usdkrw: { label: '원·달러 환율', value: '1,344.8원', change: '-5.2원', detail: '마감 기준 하락 안정', trend: 'down' },
+        },
+        politics: {
+          progressive: [
+            { title: '시민사회 352개 단체 "12·3 내란 청산 가로막는 사법부 규탄"…조희대 대법원장 탄핵 찬성 시국선언', source: '경향신문 · 미디어인뉴스', time: '13:44' },
+            { title: '[사설] 한겨레 "재조정되는 한-미 동맹, 이익 균형 맞춰야…전략적 자율성 확보가 관건"', source: '한겨레', time: '조간' },
+            { title: '조국 "김민석 \'국민배당\' 제안 안일해…쿠폰·배당은 손난로, \'제2·제3의 무상급식\' 준비해야"', source: '프레시안', time: '15:46' },
+            { title: '민주당, \'지방 이전설\' 반발 한은 노조에 "공식화도 안 됐는데 선 완전히 넘었다" 질타', source: '프레시안 · 연합뉴스', time: '14:27' },
+            { title: '[사설] 경향신문 "이재명 대통령 국정 지지율 20%대, 총체적 위기 직시하고 소통 쇄신하길"', source: '경향신문', time: '조간' },
+          ],
+          moderate: [
+            { title: "헌재, '조희대 대법원장 탄핵심판' 첫 전원재판부 평의 돌입…첫 변론준비기일 29일 지정", source: '뉴스핌 · 연합뉴스', time: '11:28' },
+            { title: '임웅순 신임 외교장관, 임명 당일 미국 출국…"19일(한국시간) 한·미 정상회담서 안보협의 새 동력 기대"', source: '연합뉴스 · 연합뉴스TV', time: '12:42' },
+            { title: '유엔총회 북한인권결의안 22년째 채택…美 \'ICC 문구\' 반대로 기권, 외교부 "유관국과 계속 협의"', source: '연합뉴스 · KBS', time: '15:48' },
+            { title: '[사설] 한국일보 "대북송금 수사검사 박상용 면직…대통령 관련 사건 공소취소 수순인가"', source: '한국일보', time: '조간' },
+            { title: '한준호 행안장관 "재정분권 TF 가동…경찰 수사 독립성 확보 추진"', source: '동아일보', time: '15:03' },
+          ],
+          conservative: [
+            { title: '국민의힘, 헌재 인근 현장 최고위…"탄핵이 민주당 단합대회 레크리에이션이냐" 정청래 발언 맹공', source: '동아일보 · 펜앤드마이크', time: '오전' },
+            { title: '역대 국방부 장·차관 등 軍 원로 142명 "사관학교 통폐합 철회·무리한 전작권 전환 중단" 특별성명', source: '조선일보 · 월간조선', time: '오전' },
+            { title: '박상용 검사, 면직일인 17일 \'조작기소 특검법\' 헌법소원 청구…보수 사설 "정권의 보복 징계" 비판', source: '조선일보 · 중앙일보', time: '조간' },
+            { title: '조선일보·펜앤드마이크 "한준호 임명·대법원장 탄핵 역풍에 지지율 20%대 추락 (조원 29.4%·한길 29.8%)"', source: '조선일보 · 펜앤드마이크', time: '09:58' },
+            { title: '보수·야권, \'빈손\' 한·미 국방회의 및 마러라고 회담 우려…"실익 없는 안보 양보·구두 합의 안 돼"', source: '문화일보 · 뉴데일리', time: '12:04' },
+          ],
+        },
+        categories: {
+          incident: [
+            { title: "서울 서대문구 남가좌동 빌라 화재 낸 '담뱃불' 20대 여성 구속영장 신청…주민 7명 중경상, 2명 의식 불명", source: '연합뉴스', time: '오후' },
+            { title: '안산 술집 시비 몸싸움 중 상대방 엘리베이터 통로로 추락시킨 20대 체포…피해자 지하 3층 추락 의식불명', source: '연합뉴스 · 뉴스1', time: '14:40' },
+            { title: '김포 도심서 40대 남성 만취 역주행 사고로 차량 3대 연쇄 추돌…4명 부상, 면허취소 수치', source: '연합뉴스 · 뉴스핌', time: '오전' },
+            { title: '경남 밀양 창고 신축 현장서 벌목하던 40대 노동자, 10m 높이 나무에 깔려 숨져', source: '연합뉴스', time: '오전' },
+            { title: '만취 상태로 역주행하다 사망사고 낸 30대 운전자, 청주지법서 징역 5년 선고·법정구속', source: '연합뉴스', time: '오후' },
+          ],
+          economy: [
+            { title: "'통합 대한항공' 17일 공식 출범…아시아나항공 38년 역사 마감(마지막 편 OZ1073), 매출 23조 메가 캐리어 도약", source: '연합뉴스', time: '오전' },
+            { title: "201조 5,000억원 규모 '미래대응기금' 공식 출범…여유자금 129조원 운용(채권 61.9%·주식 15.2%, 목표수익률 4.2%)", source: '연합뉴스 · 매일경제', time: '12:00' },
+            { title: '한국부동산원, 서울 아파트 매매가격 평균 0.10% 하락 발표…3주 연속 하락·낙폭 확대(서초·강남 19주 연속↓)', source: '연합뉴스', time: '14:25' },
+            { title: '현대차그룹, 총 232명 규모 2026년 정기 임원 인사 단행…AI·에너지·R&D·품질 인재 전면 배치', source: '연합뉴스 · 오마이뉴스', time: '오후' },
+            { title: "한국산 자동차 부품, '메이드 인 EU(IAA)' 인정 빨간불…EU 회원국 표결 앞두고 국내 업계 타격 우려", source: '연합뉴스 · 아시아경제', time: '오전' },
+          ],
+          society: [
+            { title: '조희대 대법원장 탄핵소추 정국 속 서울북부지법원장 이어 광주지법 현직 부장판사 첫 사의 표명', source: '연합뉴스 · 조선일보', time: '오전' },
+            { title: '대법원, 제12회 정기 대법관회의 열어 6건 안건 심의…천대엽 권한대행 권한 범위·전합 운영 논의', source: '뉴스핌 · 에너지경제신문', time: '오전' },
+            { title: "한국은행 노조, 본부 로비서 '지방 이전 반대' 집회 개최…민주당 지도부에 면담 요청", source: '연합뉴스', time: '12:45' },
+            { title: '충남 서산 주민 500여 명, 해미읍성서 제20전투비행단 전투기 추가 배치 반대 집회·가두행진', source: '오마이뉴스', time: '14:30' },
+            { title: "[2026 결산] 현실화한 '검수완박'…78년 만의 형사사법체계 대변화 집중 조명", source: '연합뉴스', time: '오후' },
+          ],
+          stock: [
+            { title: '코스피, 美 반도체 급등·기관 매수세에 113.97p(+2.26%) 오른 5,153.66 마감…5,100선 회복', source: '연합뉴스TV · 한국경제', time: '마감' },
+            { title: '코스닥 지수도 1.49% 오른 743.46 상승 마감…원·달러 환율 5.2원 내린 1,344.8원 기록', source: '연합뉴스TV · 인더스트리뉴스', time: '마감' },
+            { title: '삼성전자(+2.87%)·SK하이닉스(+4.08%) 등 반도체 대형주 동반 강세…기관 8,367억원 순매수', source: '인더스트리뉴스 · 뉴스핌', time: '마감' },
+            { title: '간밤 뉴욕증시 필라델피아 반도체지수 6.0% 급등…애플·마이크론 85억달러 계약·앤트로픽 170억달러 조달 호재', source: 'IT조선 · 스탠딩아웃', time: '오후' },
+            { title: "반등에도 '美·EU·英·日 동시 금리 인상' 글로벌 긴축 경계감 여전…마이크론 실적 발표(18일 새벽) 주목", source: '헤럴드경제 · IT조선', time: '당일' },
+          ],
+          it: [
+            { title: '국산 AI 반도체(NPU)로 공공 CCTV 1만 7,600여 대 AI 전환…경남·울산·도로공사 관제센터 첫 대규모 도입', source: '연합뉴스 · 전자신문', time: '14:00' },
+            { title: '부산대, AI 데이터센터용 차세대 전력반도체(SiC·GaN) 국산화 추진…부울경 9개 기관에 국비 160억원 투입', source: '연합뉴스', time: '10:39' },
+            { title: '美 4개 주, 미·중 AI 개발사에 \'고위험 AI 출시 중단\' 소송…"독립 안전 검증 전까지 멈춰라"', source: '연합뉴스 · 더스탠다드', time: '03:59' },
+            { title: "로봇용 AI 두뇌 스타트업 '피지컬 인텔리전스', 15억 달러(약 2조원) 규모 투자 유치", source: 'SiliconANGLE', time: '오전' },
+            { title: "카카오 '모두의 AI' 톡톡박사 약관 논란 소지·네이버 AI 에이전트 '버드' 출시 등 국내 AI 경쟁 가열", source: '조선비즈', time: '오전' },
+          ],
+          global: [
+            { title: '트럼프 美 대통령, 시진핑 회담 후 "중국이 동의하면 AI 안전장치(가드레일) 논의 열려 있어"', source: '코리아헤럴드 · The National', time: '13:45' },
+            { title: '러시아·우크라이나, 성탄절 앞두고 개전 이후 최대 규모 포로 교환 완료…이틀간 2,004명 맞교환', source: '연합뉴스 · 서울뉴스통신', time: '09:51' },
+            { title: '美 마이애미 G20 정상회의서 트럼프·모디, 美-인도 5,000억 달러 규모 무역 협정 체결 발표', source: 'Reuters', time: '당일' },
+            { title: 'ECB·영국(BOE)·일본은행(BOJ) 줄줄이 금리 인상 전망…글로벌 고금리 장기화 신호탄', source: '헤럴드경제 · 파이낸셜뉴스', time: '당일' },
+            { title: '중국 북서부 간쑤성 강진 피해 확대…혹한 속 사망자 62명·이재민 7,000여 명 대피, 수색 난항', source: '머니투데이 · Reuters', time: '당일' },
+          ],
+        },
+        groundingSources: [],
+      };
+
+      // ============================================================
+      // 3. 애플리케이션 상태
+      // ============================================================
+      const state = {
+        archive: {}, // { 'YYYY-MM-DD': briefingObject }
+        activeDate: INITIAL_SNAPSHOT.isoDate,
+        politicsFilter: 'all',
+        categoryFilter: 'all',
+        searchQuery: '',
+        readIds: new Set(),
+        isUpdating: false,
+        settings: {
+          autoUpdateMode: 'daily', // 'daily' | 'interval' | 'always' | 'manual'
+          customApiKey: '',
+        },
+      };
+
+      // ============================================================
+      // 4. 한국 표준시(KST) 날짜/시간 유틸리티
+      // ============================================================
+      function getKstNow(dateObj) {
+        const d = dateObj || new Date();
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Seoul',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }).formatToParts(d);
+
+        const map = {};
+        parts.forEach((p) => {
+          map[p.type] = p.value;
+        });
+
+        const hour = map.hour === '24' ? '00' : map.hour;
+        const isoDate = `${map.year}-${map.month}-${map.day}`;
+        const weekdays = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+        const weekdayIdx = new Date(`${isoDate}T12:00:00+09:00`).getDay();
+
+        return {
+          isoDate,
+          displayDate: `${map.year}년 ${parseInt(map.month, 10)}월 ${parseInt(map.day, 10)}일 (${weekdays[weekdayIdx]})`,
+          shortDate: `${map.year}.${map.month}.${map.day}`,
+          timeText: `${hour}:${map.minute} KST`,
+          timestampMs: d.getTime(),
+        };
+      }
+
+      // ============================================================
+      // 5. 로컬 스토리지 (아카이브, 설정, 읽음 체크)
+      // ============================================================
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              state.settings.autoUpdateMode = parsed.autoUpdateMode || 'daily';
+              state.settings.customApiKey = typeof parsed.customApiKey === 'string' ? parsed.customApiKey : '';
+            }
+          }
+        } catch (err) {
+          // 기본 설정 유지
+        }
+      }
+
+      function saveSettings() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+        } catch (err) {
+          showToast('설정을 저장할 수 없습니다 (브라우저 저장소 제한).');
+        }
+      }
+
+      function loadArchive() {
+        const archive = {};
+        archive[INITIAL_SNAPSHOT.isoDate] = INITIAL_SNAPSHOT;
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.ARCHIVE);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              Object.keys(parsed).forEach((dateKey) => {
+                if (parsed[dateKey] && parsed[dateKey].politics && parsed[dateKey].categories) {
+                  archive[dateKey] = parsed[dateKey];
+                }
+              });
+            }
+          }
+        } catch (err) {
+          // 손상된 캐시 무시하고 기본 스냅샷 사용
+        }
+        state.archive = archive;
+      }
+
+      function saveArchive() {
+        try {
+          // 최신 MAX_ARCHIVE_DAYS일치만 보관하여 스토리지 용량 절약
+          const sortedDates = Object.keys(state.archive).sort().reverse().slice(0, MAX_ARCHIVE_DAYS);
+          const trimmed = {};
+          sortedDates.forEach((d) => {
+            trimmed[d] = state.archive[d];
+          });
+          state.archive = trimmed;
+          localStorage.setItem(STORAGE_KEYS.ARCHIVE, JSON.stringify(trimmed));
+        } catch (err) {
+          // 저장소 가득 찬 경우 무시
+        }
+      }
+
+      function loadReadIdsForDate(isoDate) {
+        state.readIds = new Set();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.READ_PREFIX + isoDate);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              state.readIds = new Set(parsed);
+            }
+          }
+        } catch (err) {
+          state.readIds = new Set();
+        }
+      }
+
+      function saveReadIdsForDate(isoDate) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.READ_PREFIX + isoDate, JSON.stringify(Array.from(state.readIds)));
+        } catch (err) {
+          // 무시
+        }
+      }
+
+      function getCurrentBriefing() {
+        return state.archive[state.activeDate] || INITIAL_SNAPSHOT;
+      }
+
+      // ============================================================
+      // 6. Gemini API + Google Search Grounding 실시간 수집 엔진
+      //    (지수 백오프 1s -> 2s -> 4s 적용, API 키 검증 차단 없음)
+      // ============================================================
+      function sleep(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
+      async function callGeminiWithSearch(systemPrompt, userQuery, maxRetries) {
+        const retries = typeof maxRetries === 'number' ? maxRetries : 3;
+        // Canvas 런타임에서는 빈 문자열("")일 때 키가 자동 주입됩니다.
+        // 외부 단독 배포 시 사용자가 설정 모달에 입력한 키를 우선 사용합니다.
+        const apiKey = state.settings.customApiKey ? state.settings.customApiKey.trim() : '';
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        const payload = {
+          contents: [{ parts: [{ text: userQuery }] }],
+          tools: [{ google_search: {} }],
+          systemInstruction: {
+            parts: [{ text: systemPrompt }],
+          },
+        };
+
+        let lastError = null;
+        for (let attempt = 0; attempt <= retries; attempt++) {
+          try {
+            const response = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+
+            if (response.ok) {
+              const result = await response.json();
+              const candidate = result && result.candidates && result.candidates[0];
+              const text =
+                candidate &&
+                candidate.content &&
+                candidate.content.parts &&
+                candidate.content.parts.map((p) => p.text || '').join('\n').trim();
+
+              if (!text) {
+                throw new Error('모델 응답에서 본문을 찾지 못했습니다.');
+              }
+
+              return {
+                text,
+                sources: extractGroundingSources(candidate),
+              };
+            }
+
+            // 429 / 5xx 등 일시적 오류는 지수 백오프 재시도
+            if ((response.status === 429 || response.status >= 500) && attempt < retries) {
+              await sleep(Math.pow(2, attempt) * 1000);
+              continue;
+            }
+
+            const errBody = await response.text().catch(() => '');
+            throw new Error(`API 요청 실패 (HTTP ${response.status})${errBody ? ': ' + errBody.slice(0, 120) : ''}`);
+          } catch (err) {
+            lastError = err;
+            if (attempt < retries) {
+              await sleep(Math.pow(2, attempt) * 1000);
+              continue;
+            }
+          }
+        }
+        throw lastError || new Error('실시간 뉴스 수집에 실패했습니다.');
+      }
+
+      // Grounding 메타데이터에서 검증 출처 추출
+      function extractGroundingSources(candidate) {
+        const list = [];
+        const seen = new Set();
+        const gm = candidate && candidate.groundingMetadata;
+        if (!gm) return list;
+
+        if (Array.isArray(gm.groundingAttributions)) {
+          gm.groundingAttributions.forEach((attr) => {
+            const uri = attr && attr.web && attr.web.uri;
+            const title = attr && attr.web && attr.web.title;
+            if (uri && title && !seen.has(uri)) {
+              seen.add(uri);
+              list.push({ uri, title });
+            }
+          });
+        }
+
+        if (Array.isArray(gm.groundingChunks)) {
+          gm.groundingChunks.forEach((chunk) => {
+            const uri = chunk && chunk.web && chunk.web.uri;
+            const title = chunk && chunk.web && chunk.web.title;
+            if (uri && title && !seen.has(uri)) {
+              seen.add(uri);
+              list.push({ uri, title });
+            }
+          });
+        }
+        return list;
+      }
+
+      // 텍스트 응답에서 JSON 객체 안전 파싱
+      function extractJsonObject(rawText) {
+        if (!rawText) throw new Error('빈 응답입니다.');
+        let cleaned = rawText.trim();
+        const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+        if (fenceMatch && fenceMatch[1]) {
+          cleaned = fenceMatch[1].trim();
+        }
+        const start = cleaned.indexOf('{');
+        const end = cleaned.lastIndexOf('}');
+        if (start === -1 || end === -1 || end <= start) {
+          throw new Error('유효한 JSON 형식을 찾을 수 없습니다.');
+        }
+        return JSON.parse(cleaned.slice(start, end + 1));
+      }
+
+      // 기사 배열 정규화
+      function normalizeItems(arr, fallbackList) {
+        if (!Array.isArray(arr) || arr.length === 0) return fallbackList || [];
+        return arr.slice(0, 5).map((item) => ({
+          title: String((item && item.title) || '').trim() || '제목 없음',
+          source: String((item && item.source) || '주요 언론').trim(),
+          time: String((item && item.time) || '오늘').trim(),
+          url: item && typeof item.url === 'string' && /^https?:\/\//i.test(item.url) ? item.url : '',
+        }));
+      }
+
+      // 시장 지표 정규화
+      function normalizeMarketCard(raw, fallback) {
+        if (!raw || typeof raw !== 'object') return fallback;
+        const change = String(raw.change || fallback.change || '').trim();
+        let trend = raw.trend;
+        if (!['up', 'down', 'flat'].includes(trend)) {
+          if (change.includes('+') || change.includes('▲')) trend = 'up';
+          else if (change.includes('-') || change.includes('▼')) trend = 'down';
+          else trend = 'flat';
+        }
+        return {
+          label: String(raw.label || fallback.label),
+          value: String(raw.value || fallback.value),
+          change: change || '-',
+          detail: String(raw.detail || fallback.detail || ''),
+          trend,
+        };
+      }
+
+      // 진행 배너 제어
+      function setUpdateProgress(visible, message, step) {
+        const banner = document.getElementById('liveProgressBanner');
+        const msgEl = document.getElementById('liveProgressMessage');
+        const stepEl = document.getElementById('liveProgressStep');
+        const refreshBtn = document.getElementById('refreshLiveBtn');
+        const refreshIcon = document.getElementById('refreshIcon');
+        const refreshBtnText = document.getElementById('refreshBtnText');
+
+        if (banner) banner.classList.toggle('hidden', !visible);
+        if (msgEl && message) msgEl.textContent = message;
+        if (stepEl && step) stepEl.textContent = step;
+
+        if (refreshBtn) refreshBtn.disabled = visible;
+        if (refreshIcon) refreshIcon.classList.toggle('animate-spin', visible);
+        if (refreshBtnText) refreshBtnText.textContent = visible ? '업데이트 중...' : '실시간 업데이트';
+      }
+
+      function setUpdateNotice(message) {
+        const box = document.getElementById('updateNoticeBox');
+        const text = document.getElementById('updateNoticeText');
+        if (!box || !text) return;
+        if (!message) {
+          box.classList.add('hidden');
+          text.textContent = '';
+        } else {
+          text.textContent = message;
+          box.classList.remove('hidden');
+        }
+      }
+
+      // 메인 실시간 브리핑 업데이트 실행 (2개 병렬 Grounded Search 호출)
+      async function refreshLiveBriefing(options) {
+        const opts = options || {};
+        if (state.isUpdating) return;
+
+        state.isUpdating = true;
+        setUpdateNotice('');
+        const nowKst = getKstNow();
+
+        setUpdateProgress(
+          true,
+          `${nowKst.displayDate} 실시간 뉴스와 증시 지표를 Google 검색으로 수집하고 있습니다...`,
+          '1/2 병렬 검색 진행 중'
+        );
+
+        const commonSystemPrompt = [
+          '당신은 한국 최고 수준의 뉴스 에디터이자 팩트체커입니다.',
+          '반드시 Google Search 도구를 사용하여 오늘 날짜의 실제 보도된 최신 한국 및 글로벌 뉴스만 수집하세요.',
+          '가상 기사나 추측 수치를 절대 만들지 마세요. 출처(source)에는 반드시 실제 언론사명(예: 연합뉴스, 한겨레, 경향신문, 조선일보, 동아일보, 매일경제, Reuters 등)을 적으세요.',
+          '출력은 오직 유효한 JSON 객체 하나만 반환하세요. 마크다운 설명이나 부가 문장은 쓰지 마세요.',
+        ].join(' ');
+
+        const politicsMarketPrompt = `
+오늘 날짜는 ${nowKst.displayDate} (${nowKst.isoDate}, 현재 시각 ${nowKst.timeText})입니다.
+Google 검색을 통해 오늘(${nowKst.isoDate}) 기준 최신 한국 증시(코스피, 코스닥), 원·달러 환율과 한국 정치 주요 뉴스 15건을 수집해 아래 JSON 형식으로만 답하세요.
+
+규칙:
+- markets: 오늘(또는 가장 최근 마감) 실제 코스피, 코스닥, 원·달러 환율 수치. trend는 상승이면 "up", 하락이면 "down", 보합이면 "flat".
+- politics.progressive: 진보 성향 매체(한겨레, 경향신문, 프레시안, 오마이뉴스 등) 또는 진보/시민사회 관점 실제 기사 5건
+- politics.moderate: 중도/통신사(연합뉴스, 뉴스1, 뉴시스, 한국일보, KBS, 뉴스핌 등) 균형 보도 실제 기사 5건
+- politics.conservative: 보수 성향 매체(조선일보, 중앙일보, 동아일보, 문화일보, 매일경제 등) 또는 보수/야권 관점 실제 기사 5건
+- 각 기사는 { "title": "핵심 수치가 담긴 구체적 한국어 헤드라인", "source": "실제 언론사명", "time": "HH:MM 또는 오전/오후/조간" } 형식.
+
+JSON 스키마:
+{
+  "markets": {
+    "kospi": { "label": "코스피", "value": "숫자", "change": "+0.00%", "detail": "짧은 요약", "trend": "up" },
+    "kosdaq": { "label": "코스닥", "value": "숫자", "change": "+0.00%", "detail": "짧은 요약", "trend": "up" },
+    "usdkrw": { "label": "원·달러 환율", "value": "0,000.0원", "change": "-0.0원", "detail": "짧은 요약", "trend": "down" }
+  },
+  "politics": {
+    "progressive": [ { "title": "...", "source": "...", "time": "..." } ],
+    "moderate": [ { "title": "...", "source": "...", "time": "..." } ],
+    "conservative": [ { "title": "...", "source": "...", "time": "..." } ]
+  }
+}`;
+
+        const categoriesPrompt = `
+오늘 날짜는 ${nowKst.displayDate} (${nowKst.isoDate}, 현재 시각 ${nowKst.timeText})입니다.
+Google 검색을 통해 오늘(${nowKst.isoDate}) 실제 보도된 한국 및 글로벌 분야별 TOP 5 뉴스 총 30건을 수집해 아래 JSON 형식으로만 답하세요.
+
+각 분야별 정확히 5건씩 실제 언론사명과 함께 정리:
+- incident: 사건/사고 5건
+- economy: 경제 5건
+- society: 사회 5건
+- stock: 주식/증시 5건
+- it: IT/과학 5건
+- global: 국제/글로벌 5건
+
+JSON 스키마:
+{
+  "categories": {
+    "incident": [ { "title": "...", "source": "...", "time": "..." } ],
+    "economy": [ { "title": "...", "source": "...", "time": "..." } ],
+    "society": [ { "title": "...", "source": "...", "time": "..." } ],
+    "stock": [ { "title": "...", "source": "...", "time": "..." } ],
+    "it": [ { "title": "...", "source": "...", "time": "..." } ],
+    "global": [ { "title": "...", "source": "...", "time": "..." } ]
+  }
+}`;
+
+        try {
+          const [polRes, catRes] = await Promise.all([
+            callGeminiWithSearch(commonSystemPrompt, politicsMarketPrompt, 3),
+            callGeminiWithSearch(commonSystemPrompt, categoriesPrompt, 3),
+          ]);
+
+          setUpdateProgress(true, '수집된 뉴스를 분석하고 검증 출처를 정리하고 있습니다...', '2/2 데이터 정규화');
+
+          const polJson = extractJsonObject(polRes.text);
+          const catJson = extractJsonObject(catRes.text);
+
+          // 출처 병합 (중복 제거)
+          const mergedSources = [];
+          const seenUri = new Set();
+          [...(polRes.sources || []), ...(catRes.sources || [])].forEach((src) => {
+            if (src && src.uri && !seenUri.has(src.uri)) {
+              seenUri.add(src.uri);
+              mergedSources.push(src);
+            }
+          });
+
+          const prev = state.archive[nowKst.isoDate] || INITIAL_SNAPSHOT;
+          const updatedBriefing = {
+            isoDate: nowKst.isoDate,
+            displayDate: nowKst.displayDate,
+            updatedTime: nowKst.timeText,
+            fetchedAtMs: nowKst.timestampMs,
+            origin: 'live-search',
+            markets: {
+              kospi: normalizeMarketCard(polJson.markets && polJson.markets.kospi, prev.markets.kospi),
+              kosdaq: normalizeMarketCard(polJson.markets && polJson.markets.kosdaq, prev.markets.kosdaq),
+              usdkrw: normalizeMarketCard(polJson.markets && polJson.markets.usdkrw, prev.markets.usdkrw),
+            },
+            politics: {
+              progressive: normalizeItems(polJson.politics && polJson.politics.progressive, prev.politics.progressive),
+              moderate: normalizeItems(polJson.politics && polJson.politics.moderate, prev.politics.moderate),
+              conservative: normalizeItems(polJson.politics && polJson.politics.conservative, prev.politics.conservative),
+            },
+            categories: {
+              incident: normalizeItems(catJson.categories && catJson.categories.incident, prev.categories.incident),
+              economy: normalizeItems(catJson.categories && catJson.categories.economy, prev.categories.economy),
+              society: normalizeItems(catJson.categories && catJson.categories.society, prev.categories.society),
+              stock: normalizeItems(catJson.categories && catJson.categories.stock, prev.categories.stock),
+              it: normalizeItems(catJson.categories && catJson.categories.it, prev.categories.it),
+              global: normalizeItems(catJson.categories && catJson.categories.global, prev.categories.global),
+            },
+            groundingSources: mergedSources,
+          };
+
+          state.archive[nowKst.isoDate] = updatedBriefing;
+          state.activeDate = nowKst.isoDate;
+          saveArchive();
+          loadReadIdsForDate(state.activeDate);
+          renderAll();
+
+          if (!opts.silent) {
+            showToast(`${nowKst.shortDate} ${nowKst.timeText} 실시간 브리핑 업데이트 완료!`);
+          }
+        } catch (err) {
+          const reason = (err && err.message) || '네트워크 또는 API 연결 오류';
+          setUpdateNotice(
+            `실시간 자동 업데이트를 완료하지 못해 저장된 브리핑을 표시 중입니다. (${reason}) — 외부 호스팅 환경이라면 우측 설정에서 Gemini API 키를 등록해 주세요.`
+          );
+          showToast('실시간 업데이트에 실패했습니다. 저장된 브리핑을 표시합니다.');
+        } finally {
+          state.isUpdating = false;
+          setUpdateProgress(false);
+        }
+      }
+
+      // 자동 업데이트 필요 여부 판단 (페이지 로드 및 매분 타이머에서 호출)
+      function shouldAutoUpdateNow() {
+        const mode = state.settings.autoUpdateMode;
+        if (mode === 'manual') return false;
+        if (mode === 'always') return true;
+
+        const nowKst = getKstNow();
+        const todayData = state.archive[nowKst.isoDate];
+
+        // 오늘 날짜의 데이터가 아예 없으면 무조건 자동 업데이트!
+        if (!todayData) return true;
+
+        // 3시간 주기 모드일 때 마지막 업데이트로부터 3시간 경과 시 자동 갱신
+        if (mode === 'interval') {
+          const elapsed = Date.now() - (todayData.fetchedAtMs || 0);
+          return elapsed >= INTERVAL_MS;
+        }
+
+        // 'daily' 모드: 오늘 날짜 데이터가 이미 존재하면 재호출하지 않음
+        return false;
+      }
+
+      // ============================================================
+      // 7. 안전한 텍스트 이스케이프 및 하이라이트 유틸리티
+      // ============================================================
+      function escapeHtml(text) {
+        return String(text || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function escapeRegExp(text) {
+        return String(text || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+
+      function highlightText(text, query) {
+        const safe = escapeHtml(text);
+        const trimmed = (query || '').trim();
+        if (!trimmed) return safe;
+        const regex = new RegExp(`(${escapeRegExp(escapeHtml(trimmed))})`, 'gi');
+        return safe.replace(
+          regex,
+          '<mark class="bg-amber-200/80 dark:bg-amber-500/35 text-slate-900 dark:text-amber-100 rounded px-0.5">$1</mark>'
+        );
+      }
+
+      function matchesSearch(item, query, groupLabel) {
+        const q = (query || '').trim().toLowerCase();
+        if (!q) return true;
+        const hay = `${item.title} ${item.source} ${item.time} ${groupLabel || ''}`.toLowerCase();
+        return hay.includes(q);
+      }
+
+      // 원문 URL 또는 Google 뉴스 검색 링크 생성
+      function buildArticleLink(item) {
+        if (item && item.url && /^https?:\/\//i.test(item.url)) {
+          return item.url;
+        }
+        const query = encodeURIComponent(`${item.title} ${item.source || ''}`.trim());
+        return `https://news.google.com/search?q=${query}&hl=ko&gl=KR&ceid=KR:ko`;
+      }
+
+      // 커스텀 토스트 메시지 (alert 미사용)
+      let toastTimer = null;
+      function showToast(message) {
+        const toast = document.getElementById('toast');
+        const msgEl = document.getElementById('toastMessage');
+        if (!toast || !msgEl) return;
+
+        msgEl.textContent = message;
+        toast.classList.remove('opacity-0', 'translate-y-2');
+        toast.classList.add('opacity-100', 'translate-y-0');
+
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100', 'translate-y-0');
+          toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2600);
+      }
+
+      // ============================================================
+      // 8. UI 렌더링 함수
+      // ============================================================
+      function getTotalArticleCount(briefing) {
+        let total = 0;
+        POLITICS_META.forEach((m) => {
+          total += ((briefing.politics && briefing.politics[m.id]) || []).length;
+        });
+        CATEGORY_META.forEach((m) => {
+          total += ((briefing.categories && briefing.categories[m.id]) || []).length;
+        });
+        return total;
+      }
+
+      function renderHeaderAndMeta(briefing) {
+        const headerBadge = document.getElementById('headerDateBadge');
+        const heroDateChip = document.getElementById('heroDateChip');
+        const liveStatusLabel = document.getElementById('liveStatusLabel');
+        const autoModeSummary = document.getElementById('autoModeSummary');
+
+        if (headerBadge) {
+          headerBadge.textContent = `${briefing.isoDate.replace(/-/g, '.')} · ${briefing.updatedTime}`;
+        }
+        if (heroDateChip) {
+          heroDateChip.textContent = `${briefing.displayDate} · ${briefing.updatedTime}`;
+        }
+
+        const modeTextMap = {
+          daily: '매일 1회 자동 갱신',
+          interval: '3시간마다 자동 갱신',
+          always: '접속 시 매번 갱신',
+          manual: '수동 업데이트 모드',
+        };
+        if (liveStatusLabel) {
+          liveStatusLabel.textContent =
+            briefing.origin === 'live-search'
+              ? '실시간 Google 검색 반영됨'
+              : modeTextMap[state.settings.autoUpdateMode] || '매일 자동 업데이트 활성';
+        }
+        if (autoModeSummary) {
+          autoModeSummary.textContent = `· ${modeTextMap[state.settings.autoUpdateMode] || ''}`;
+        }
+
+        // 아카이브 드롭다운 갱신
+        const archiveSelect = document.getElementById('archiveSelect');
+        if (archiveSelect) {
+          const dates = Object.keys(state.archive).sort().reverse();
+          const todayIso = getKstNow().isoDate;
+          archiveSelect.innerHTML = dates
+            .map((d) => {
+              const item = state.archive[d];
+              const isToday = d === todayIso;
+              const tag = item.origin === 'live-search' ? '실시간' : '기본';
+              const label = `${d}${isToday ? ' (오늘)' : ''} · ${item.updatedTime} [${tag}]`;
+              return `<option value="${escapeHtml(d)}" ${d === state.activeDate ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+            })
+            .join('');
+        }
+      }
+
+      function renderMarketMetrics(briefing) {
+        const grid = document.getElementById('marketMetricsGrid');
+        if (!grid) return;
+
+        const m = briefing.markets || INITIAL_SNAPSHOT.markets;
+        const cards = [m.kospi, m.kosdaq, m.usdkrw];
+
+        const badgeStyle = (trend) => {
+          if (trend === 'up') {
+            return 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400';
+          }
+          if (trend === 'down') {
+            return 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400';
+          }
+          return 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+        };
+
+        const arrow = (trend) => (trend === 'up' ? '▲ ' : trend === 'down' ? '▼ ' : '');
+
+        const marketHtml = cards
+          .map(
+            (card) => `
+          <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">${escapeHtml(card.label)}</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap tabular-nums ${badgeStyle(card.trend)}">
+                ${arrow(card.trend)}${escapeHtml(card.change)}
+              </span>
+            </div>
+            <div class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums truncate">
+              ${escapeHtml(card.value)}
+            </div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">${escapeHtml(card.detail)}</div>
+          </div>
+        `
+          )
+          .join('');
+
+        // 4번째 카드: 자동 업데이트 상태 / 원클릭 갱신 카드
+        const sourceCount = (briefing.groundingSources || []).length;
+        const statusCardHtml = `
+          <button
+            type="button"
+            id="marketRefreshCardBtn"
+            class="text-left group p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600 shadow-sm transition-colors"
+          >
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">자동 업데이트</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
+                ${briefing.origin === 'live-search' ? 'LIVE' : 'AUTO'}
+              </span>
+            </div>
+            <div class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums truncate">
+              ${escapeHtml(briefing.updatedTime)}
+            </div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 group-hover:text-slate-900 dark:group-hover:text-slate-200 transition-colors truncate">
+              ${sourceCount > 0 ? `출처 ${sourceCount}건 · ` : ''}클릭해 지금 다시 수집 ↻
+            </div>
+          </button>
+        `;
+
+        grid.innerHTML = marketHtml + statusCardHtml;
+      }
+
+      function updateReadProgress(briefing) {
+        const total = getTotalArticleCount(briefing);
+        const count = state.readIds.size;
+        const pct = total > 0 ? Math.min(100, Math.round((count / total) * 100)) : 0;
+
+        const textEl = document.getElementById('readProgressText');
+        const barEl = document.getElementById('readProgressBar');
+        if (textEl) textEl.textContent = `${count} / ${total}건 (${pct}%)`;
+        if (barEl) barEl.style.width = `${pct}%`;
+      }
+
+      // 개별 기사 행 HTML (읽음 체크 버튼 + 원문 기사 검색 링크 분리)
+      function buildArticleRowHtml(item, articleId, index, query) {
+        const isRead = state.readIds.has(articleId);
+        const titleClasses = isRead
+          ? 'text-slate-400 dark:text-slate-500 line-through decoration-slate-300 dark:decoration-slate-600'
+          : 'text-slate-900 dark:text-slate-100';
+
+        const checkClasses = isRead
+          ? 'bg-slate-900 border-slate-900 text-white dark:bg-slate-100 dark:border-slate-100 dark:text-slate-900'
+          : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600 text-transparent hover:border-slate-500 dark:hover:border-slate-400';
+
+        const articleUrl = buildArticleLink(item);
+
+        return `
+          <li class="py-3.5 first:pt-2 last:pb-1">
+            <div class="flex items-start gap-3 rounded-xl -mx-2 px-2 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+              <!-- 읽음 토글 버튼 -->
+              <button
+                type="button"
+                data-article-id="${escapeHtml(articleId)}"
+                aria-pressed="${isRead ? 'true' : 'false'}"
+                aria-label="읽음 표시 전환"
+                class="mt-0.5 shrink-0 flex flex-col items-center gap-1 focus:outline-none group"
+              >
+                <span class="w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${checkClasses}">
+                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+                <span class="text-[10px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums">${index + 1}</span>
+              </button>
+
+              <!-- 기사 제목 및 출처 메타 -->
+              <div class="min-w-0 flex-1 space-y-1.5">
+                <a
+                  href="${escapeHtml(articleUrl)}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="block text-sm font-medium leading-snug break-keep hover:underline underline-offset-2 transition-colors ${titleClasses}"
+                >
+                  ${highlightText(item.title, query)}
+                </a>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
+                      ${highlightText(item.source, query)}
+                    </span>
+                    <span aria-hidden="true" class="text-slate-300 dark:text-slate-600">·</span>
+                    <span class="text-[11px]">${highlightText(item.time, query)}</span>
+                  </div>
+                  <a
+                    href="${escapeHtml(articleUrl)}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-0.5 text-[11px] font-medium text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors print:hidden"
+                    title="기사 원문 검색"
+                  >
+                    <span>원문</span>
+                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M7 17 17 7" /><path d="M7 7h10v10" />
+                    </svg>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </li>
+        `;
+      }
+
+      function renderPoliticsFilters(briefing) {
+        const bar = document.getElementById('politicsFilterBar');
+        if (!bar) return;
+
+        const total = POLITICS_META.reduce((acc, m) => acc + ((briefing.politics && briefing.politics[m.id]) || []).length, 0);
+        const buttons = [
+          { id: 'all', label: `전체 (${total})`, dotClass: '' },
+          ...POLITICS_META.map((m) => ({
+            id: m.id,
+            label: `${m.shortLabel} (${((briefing.politics && briefing.politics[m.id]) || []).length})`,
+            dotClass: m.dotClass,
+          })),
+        ];
+
+        bar.innerHTML = buttons
+          .map((btn) => {
+            const active = state.politicsFilter === btn.id;
+            const classes = active
+              ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-100 shadow-sm'
+              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-800 dark:hover:bg-slate-800';
+            const dotHtml = btn.dotClass ? `<span class="w-2 h-2 rounded-full ${btn.dotClass} shrink-0"></span>` : '';
+
+            return `
+              <button
+                type="button"
+                role="tab"
+                aria-selected="${active ? 'true' : 'false'}"
+                data-politics-filter="${escapeHtml(btn.id)}"
+                class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border transition-colors ${classes}"
+              >
+                ${dotHtml}
+                <span>${escapeHtml(btn.label)}</span>
+              </button>
+            `;
+          })
+          .join('');
+      }
+
+      function renderPoliticsSection(briefing) {
+        const grid = document.getElementById('politicsGrid');
+        const section = document.getElementById('politics');
+        if (!grid || !section) return 0;
+
+        const activeGroups = POLITICS_META.filter((m) => state.politicsFilter === 'all' || state.politicsFilter === m.id);
+        let matchedCount = 0;
+
+        const html = activeGroups
+          .map((meta) => {
+            const items = (briefing.politics && briefing.politics[meta.id]) || [];
+            const matched = items
+              .map((item, origIdx) => ({ item, origIdx }))
+              .filter(({ item }) => matchesSearch(item, state.searchQuery, meta.label));
+            matchedCount += matched.length;
+            if (matched.length === 0) return '';
+
+            return `
+              <article class="flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+                <header class="px-5 py-4 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full ${meta.dotClass} shrink-0"></span>
+                    <h3 class="text-base font-bold tracking-tight text-slate-900 dark:text-white truncate">${escapeHtml(meta.label)}</h3>
+                  </div>
+                  <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${meta.badgeClass} tabular-nums">${matched.length}건</span>
+                </header>
+                <ul class="px-5 py-2 divide-y divide-slate-100 dark:divide-slate-800/70 flex-1">
+                  ${matched
+                    .map(({ item, origIdx }, idx) =>
+                      buildArticleRowHtml(item, `pol-${meta.id}-${origIdx}`, idx, state.searchQuery)
+                    )
+                    .join('')}
+                </ul>
+              </article>
+            `;
+          })
+          .filter(Boolean)
+          .join('');
+
+        grid.className = state.politicsFilter === 'all' ? 'grid grid-cols-1 lg:grid-cols-3 gap-5' : 'grid grid-cols-1 max-w-4xl gap-5';
+
+        section.classList.toggle('hidden', matchedCount === 0);
+        grid.innerHTML = html;
+        return matchedCount;
+      }
+
+      function renderCategoryFilters(briefing) {
+        const bar = document.getElementById('categoryFilterBar');
+        if (!bar) return;
+
+        const total = CATEGORY_META.reduce((acc, m) => acc + ((briefing.categories && briefing.categories[m.id]) || []).length, 0);
+        const buttons = [
+          { id: 'all', label: `전체 (${total})` },
+          ...CATEGORY_META.map((m) => ({
+            id: m.id,
+            label: `${m.label} (${((briefing.categories && briefing.categories[m.id]) || []).length})`,
+          })),
+        ];
+
+        bar.innerHTML = buttons
+          .map((btn) => {
+            const active = state.categoryFilter === btn.id;
+            const classes = active
+              ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-100 shadow-sm'
+              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-800 dark:hover:bg-slate-800';
+
+            return `
+              <button
+                type="button"
+                role="tab"
+                aria-selected="${active ? 'true' : 'false'}"
+                data-category-filter="${escapeHtml(btn.id)}"
+                class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border transition-colors ${classes}"
+              >
+                ${escapeHtml(btn.label)}
+              </button>
+            `;
+          })
+          .join('');
+      }
+
+      function renderCategoriesSection(briefing) {
+        const grid = document.getElementById('categoriesGrid');
+        const section = document.getElementById('categories');
+        if (!grid || !section) return 0;
+
+        const activeGroups = CATEGORY_META.filter((m) => state.categoryFilter === 'all' || state.categoryFilter === m.id);
+        let matchedCount = 0;
+
+        const html = activeGroups
+          .map((meta) => {
+            const items = (briefing.categories && briefing.categories[meta.id]) || [];
+            const matched = items
+              .map((item, origIdx) => ({ item, origIdx }))
+              .filter(({ item }) => matchesSearch(item, state.searchQuery, meta.label));
+            matchedCount += matched.length;
+            if (matched.length === 0) return '';
+
+            return `
+              <article class="flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+                <header class="px-5 py-4 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${meta.accentClass}">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        ${meta.icon}
+                      </svg>
+                    </span>
+                    <h3 class="text-base font-bold tracking-tight text-slate-900 dark:text-white truncate">${escapeHtml(meta.label)}</h3>
+                  </div>
+                  <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 tabular-nums">TOP ${matched.length}</span>
+                </header>
+                <ul class="px-5 py-2 divide-y divide-slate-100 dark:divide-slate-800/70 flex-1">
+                  ${matched
+                    .map(({ item, origIdx }, idx) =>
+                      buildArticleRowHtml(item, `cat-${meta.id}-${origIdx}`, idx, state.searchQuery)
+                    )
+                    .join('')}
+                </ul>
+              </article>
+            `;
+          })
+          .filter(Boolean)
+          .join('');
+
+        grid.className = state.categoryFilter === 'all' ? 'grid grid-cols-1 lg:grid-cols-2 gap-5' : 'grid grid-cols-1 max-w-4xl gap-5';
+
+        section.classList.toggle('hidden', matchedCount === 0);
+        grid.innerHTML = html;
+        return matchedCount;
+      }
+
+      function renderGroundingSources(briefing) {
+        const listEl = document.getElementById('groundingSourcesList');
+        const badgeEl = document.getElementById('sourcesCountBadge');
+        if (!listEl || !badgeEl) return;
+
+        const sources = briefing.groundingSources || [];
+        if (sources.length === 0) {
+          badgeEl.textContent = '실시간 업데이트 시 자동 수집';
+          listEl.innerHTML = `
+            <div class="col-span-full py-4 text-slate-500 dark:text-slate-400 leading-relaxed">
+              현재 <strong class="text-slate-700 dark:text-slate-200">${escapeHtml(briefing.displayDate)}</strong> 기본 검증 스냅샷이 표시되고 있습니다.
+              상단의 <strong class="text-slate-700 dark:text-slate-200">실시간 업데이트</strong> 버튼을 누르거나 내일 날짜에 접속하면 Google Search 실시간 인용 출처 링크가 이 영역에 자동으로 채워집니다.
+            </div>
+          `;
+          return;
+        }
+
+        badgeEl.textContent = `검증된 웹 출처 ${sources.length}건`;
+        listEl.innerHTML = sources
+          .slice(0, 24)
+          .map(
+            (src) => `
+          <a
+            href="${escapeHtml(src.uri)}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
+          >
+            <span class="truncate font-medium text-slate-700 dark:text-slate-200 group-hover:text-slate-950 dark:group-hover:text-white">${escapeHtml(src.title)}</span>
+            <svg class="w-3.5 h-3.5 shrink-0 text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 17 17 7" /><path d="M7 7h10v10" />
+            </svg>
+          </a>
+        `
+          )
+          .join('');
+      }
+
+      // 전체 화면 통합 렌더링
+      function renderAll() {
+        try {
+          const briefing = getCurrentBriefing();
+          renderHeaderAndMeta(briefing);
+          renderMarketMetrics(briefing);
+          renderPoliticsFilters(briefing);
+          renderCategoryFilters(briefing);
+
+          const polCount = renderPoliticsSection(briefing);
+          const catCount = renderCategoriesSection(briefing);
+          const matchedTotal = polCount + catCount;
+          const totalArticles = getTotalArticleCount(briefing);
+
+          renderGroundingSources(briefing);
+          updateReadProgress(briefing);
+
+          const searchSummary = document.getElementById('searchSummary');
+          const clearBtn = document.getElementById('clearSearchBtn');
+          const emptyState = document.getElementById('globalEmptyState');
+          const hasQuery = state.searchQuery.trim().length > 0;
+
+          if (clearBtn) clearBtn.classList.toggle('hidden', !hasQuery);
+          if (searchSummary) {
+            searchSummary.textContent = hasQuery
+              ? `검색 결과 ${matchedTotal}건 / 전체 ${totalArticles}건`
+              : `표시 중 ${matchedTotal}건 / 전체 ${totalArticles}건`;
+          }
+          if (emptyState) {
+            emptyState.classList.toggle('hidden', matchedTotal > 0);
+          }
+        } catch (err) {
+          showToast('화면을 갱신하는 중 오류가 발생했습니다.');
+        }
+      }
+
+      // ============================================================
+      // 9. 마크다운 내보내기 & 클립보드 복사 (document.execCommand)
+      // ============================================================
+      function buildMarkdownFromBriefing(briefing) {
+        const m = briefing.markets || INITIAL_SNAPSHOT.markets;
+        const lines = [
+          '# 오늘의 핵심 브리핑',
+          `> **날짜:** ${briefing.displayDate} | **기준:** ${briefing.updatedTime} | **테마:** 후보 1 (모던 미니멀)`,
+          `> **증시:** 코스피 ${m.kospi.value} (${m.kospi.change}) · 코스닥 ${m.kosdaq.value} (${m.kosdaq.change}) · 원/달러 ${m.usdkrw.value} (${m.usdkrw.change})`,
+          '',
+          '## 1. 정치 (총 15건)',
+          '',
+        ];
+
+        POLITICS_META.forEach((meta) => {
+          const items = (briefing.politics && briefing.politics[meta.id]) || [];
+          lines.push(`### ${meta.label} (${items.length}건)`);
+          items.forEach((item, idx) => {
+            lines.push(`${idx + 1}. **${item.title}**`);
+            lines.push(`   - \`${item.source}\` · ${item.time}`);
+          });
+          lines.push('');
+        });
+
+        lines.push('## 2. 분야별 TOP 5 브리핑', '');
+        CATEGORY_META.forEach((meta) => {
+          const items = (briefing.categories && briefing.categories[meta.id]) || [];
+          lines.push(`### ${meta.label}`);
+          items.forEach((item, idx) => {
+            lines.push(`${idx + 1}. **${item.title}**`);
+            lines.push(`   - \`${item.source}\` · ${item.time}`);
+          });
+          lines.push('');
+        });
+
+        return lines.join('\n');
+      }
+
+      function copyCurrentMarkdown() {
+        try {
+          const text = buildMarkdownFromBriefing(getCurrentBriefing());
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.left = '-9999px';
+          textarea.style.top = '0';
+          document.body.appendChild(textarea);
+          textarea.select();
+          textarea.setSelectionRange(0, textarea.value.length);
+
+          const copied = document.execCommand('copy');
+          document.body.removeChild(textarea);
+          showToast(copied ? '오늘 브리핑 마크다운을 복사했습니다.' : '복사에 실패했습니다.');
+        } catch (err) {
+          showToast('클립보드 복사를 지원하지 않는 환경입니다.');
+        }
+      }
+
+      // ============================================================
+      // 10. 설정 모달 제어 및 이벤트 바인딩
+      // ============================================================
+      function openSettingsModal() {
+        const modal = document.getElementById('settingsModal');
+        const modeSelect = document.getElementById('autoUpdateModeSelect');
+        const apiKeyInput = document.getElementById('customApiKeyInput');
+        if (modeSelect) modeSelect.value = state.settings.autoUpdateMode;
+        if (apiKeyInput) apiKeyInput.value = state.settings.customApiKey;
+        if (modal) modal.classList.remove('hidden');
+      }
+
+      function closeSettingsModal() {
+        const modal = document.getElementById('settingsModal');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      function bindEvents() {
+        // 실시간 업데이트 버튼
+        const refreshBtn = document.getElementById('refreshLiveBtn');
+        if (refreshBtn) {
+          refreshBtn.addEventListener('click', () => refreshLiveBriefing({ silent: false }));
+        }
+
+        // 시장 지표 영역의 자동 업데이트 카드 클릭 위임
+        const marketGrid = document.getElementById('marketMetricsGrid');
+        if (marketGrid) {
+          marketGrid.addEventListener('click', (e) => {
+            if (e.target.closest('#marketRefreshCardBtn')) {
+              refreshLiveBriefing({ silent: false });
+            }
+          });
+        }
+
+        // 재시도 버튼
+        const retryBtn = document.getElementById('retryUpdateBtn');
+        if (retryBtn) {
+          retryBtn.addEventListener('click', () => refreshLiveBriefing({ silent: false }));
+        }
+
+        // 아카이브 날짜 전환
+        const archiveSelect = document.getElementById('archiveSelect');
+        if (archiveSelect) {
+          archiveSelect.addEventListener('change', (e) => {
+            const nextDate = e.target.value;
+            if (nextDate && state.archive[nextDate]) {
+              state.activeDate = nextDate;
+              loadReadIdsForDate(state.activeDate);
+              renderAll();
+              showToast(`${nextDate} 브리핑을 불러왔습니다.`);
+            }
+          });
+        }
+
+        // 정치 필터 탭
+        const polBar = document.getElementById('politicsFilterBar');
+        if (polBar) {
+          polBar.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-politics-filter]');
+            if (!btn) return;
+            state.politicsFilter = btn.getAttribute('data-politics-filter') || 'all';
+            renderAll();
+          });
+        }
+
+        // 분야 필터 탭
+        const catBar = document.getElementById('categoryFilterBar');
+        if (catBar) {
+          catBar.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-category-filter]');
+            if (!btn) return;
+            state.categoryFilter = btn.getAttribute('data-category-filter') || 'all';
+            renderAll();
+          });
+        }
+
+        // 기사 읽음 체크 토글 (정치 & 분야 그리드 위임)
+        ['politicsGrid', 'categoriesGrid'].forEach((gridId) => {
+          const grid = document.getElementById(gridId);
+          if (!grid) return;
+          grid.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-article-id]');
+            if (!btn) return;
+            const id = btn.getAttribute('data-article-id');
+            if (!id) return;
+            if (state.readIds.has(id)) state.readIds.delete(id);
+            else state.readIds.add(id);
+            saveReadIdsForDate(state.activeDate);
+            renderAll();
+          });
+        });
+
+        // 실시간 키워드 검색
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) {
+          searchInput.addEventListener('input', (e) => {
+            state.searchQuery = e.target.value || '';
+            renderAll();
+          });
+        }
+
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        if (clearSearchBtn && searchInput) {
+          clearSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            state.searchQuery = '';
+            renderAll();
+            searchInput.focus();
+          });
+        }
+
+        const resetAllFiltersBtn = document.getElementById('resetAllFiltersBtn');
+        if (resetAllFiltersBtn && searchInput) {
+          resetAllFiltersBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            state.searchQuery = '';
+            state.politicsFilter = 'all';
+            state.categoryFilter = 'all';
+            renderAll();
+          });
+        }
+
+        // 읽음 표시 초기화
+        const resetReadBtn = document.getElementById('resetReadBtn');
+        if (resetReadBtn) {
+          resetReadBtn.addEventListener('click', () => {
+            if (state.readIds.size === 0) {
+              showToast('초기화할 읽음 표시가 없습니다.');
+              return;
+            }
+            state.readIds.clear();
+            saveReadIdsForDate(state.activeDate);
+            renderAll();
+            showToast('읽음 표시를 초기화했습니다.');
+          });
+        }
+
+        // 마크다운 복사 & 인쇄 & 테마 토글 & 맨 위로
+        const copyBtn = document.getElementById('copyMarkdownBtn');
+        if (copyBtn) copyBtn.addEventListener('click', copyCurrentMarkdown);
+
+        const printBtn = document.getElementById('printBtn');
+        if (printBtn) printBtn.addEventListener('click', () => window.print());
+
+        const themeBtn = document.getElementById('themeToggleBtn');
+        if (themeBtn) {
+          themeBtn.addEventListener('click', () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            try {
+              localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+            } catch (err) {
+              // 무시
+            }
+            showToast(isDark ? '다크 모드로 전환했습니다.' : '라이트 모드로 전환했습니다.');
+          });
+        }
+
+        const scrollTopBtn = document.getElementById('scrollTopBtn');
+        if (scrollTopBtn) {
+          scrollTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+        }
+
+        // 설정 모달 열기/닫기/저장
+        ['openSettingsBtn', 'openSettingsFromSectionBtn', 'noticeSettingsBtn'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener('click', openSettingsModal);
+        });
+
+        ['closeSettingsBtn', 'cancelSettingsBtn'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener('click', closeSettingsModal);
+        });
+
+        const settingsModal = document.getElementById('settingsModal');
+        if (settingsModal) {
+          settingsModal.addEventListener('click', (e) => {
+            if (e.target === settingsModal) closeSettingsModal();
+          });
+        }
+
+        const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+        if (saveSettingsBtn) {
+          saveSettingsBtn.addEventListener('click', () => {
+            const modeSelect = document.getElementById('autoUpdateModeSelect');
+            const apiKeyInput = document.getElementById('customApiKeyInput');
+            if (modeSelect) state.settings.autoUpdateMode = modeSelect.value;
+            if (apiKeyInput) state.settings.customApiKey = apiKeyInput.value.trim();
+            saveSettings();
+            closeSettingsModal();
+            renderAll();
+            showToast('자동 업데이트 설정을 저장했습니다.');
+            if (shouldAutoUpdateNow()) {
+              refreshLiveBriefing({ silent: false });
+            }
+          });
+        }
+
+        // 저장된 아카이브 비우기 (기본 스냅샷만 유지 후 즉시 새로고침 가능)
+        const clearArchiveBtn = document.getElementById('clearArchiveBtn');
+        if (clearArchiveBtn) {
+          clearArchiveBtn.addEventListener('click', () => {
+            try {
+              localStorage.removeItem(STORAGE_KEYS.ARCHIVE);
+            } catch (err) {
+              // 무시
+            }
+            state.archive = {};
+            state.archive[INITIAL_SNAPSHOT.isoDate] = INITIAL_SNAPSHOT;
+            state.activeDate = INITIAL_SNAPSHOT.isoDate;
+            loadReadIdsForDate(state.activeDate);
+            closeSettingsModal();
+            renderAll();
+            showToast('저장된 아카이브를 초기화했습니다.');
+          });
+        }
+
+        // 스크롤 진행률 바 갱신
+        const readingProgress = document.getElementById('readingProgress');
+        window.addEventListener(
+          'scroll',
+          () => {
+            if (!readingProgress) return;
+            const docH = document.documentElement.scrollHeight - window.innerHeight;
+            const ratio = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
+            readingProgress.style.width = `${ratio}%`;
+          },
+          { passive: true }
+        );
+      }
+
+      // ============================================================
+      // 11. 앱 초기화 & 자정 경과 자동 감지 스케줄러
+      // ============================================================
+      function initApp() {
+        loadSettings();
+        loadArchive();
+
+        // 오늘 날짜 데이터가 이미 캐시에 있으면 오늘을, 아니면 가장 최신 저장일을 표시
+        const todayIso = getKstNow().isoDate;
+        const availableDates = Object.keys(state.archive).sort().reverse();
+        state.activeDate = state.archive[todayIso] ? todayIso : availableDates[0] || INITIAL_SNAPSHOT.isoDate;
+
+        loadReadIdsForDate(state.activeDate);
+        bindEvents();
+        renderAll();
+
+        // 접속 시 오늘 날짜가 없거나 갱신 주기가 지났으면 자동으로 실시간 업데이트 실행
+        if (shouldAutoUpdateNow()) {
+          refreshLiveBriefing({ silent: false });
+        }
+
+        // 브라우저 탭을 켜 둔 상태로 자정(00:00 KST)이 넘어가면 자동 갱신
+        setInterval(() => {
+          if (!state.isUpdating && shouldAutoUpdateNow()) {
+            refreshLiveBriefing({ silent: false });
+          }
+        }, 60 * 1000);
+      }
+
+      document.addEventListener('DOMContentLoaded', initApp);
+    })();
+  </script>
+</body>
+</html>
